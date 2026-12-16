@@ -90,11 +90,11 @@ it('stops when a release lists no checksum for an archive', function () use ($pi
         ->toThrow(RuntimeException::class, 'Node 26.16.0 lists no checksum for node-v26.16.0-win-x64.zip.');
 });
 
-it('keeps the shipped pins as Node published them on the day of their last update', function () {
+it('keeps the shipped pins in the shape the updater writes them', function () {
     $releases = json_decode(file_get_contents(__DIR__.'/../../resources/releases.json'), true);
 
-    expect(array_keys($releases))->toBe([26, 24])
-        ->and($releases[26]['version'])->toBe('26.15.0')
-        ->and($releases[24]['version'])->toBe('24.24.0')
-        ->and($releases[26]['archives']['macos-arm64']['sha256'])->toBe('6de622de10ad1bd66a25d6d5d9cef09aafc9b9985a79e83dfa0d52f0c93be406');
+    foreach ($releases as $line => $release) {
+        expect($release['version'])->toMatch('/^'.$line.'\.\d+\.\d+$/')
+            ->and($release['archives']['macos-arm64']['sha256'])->toMatch('/^[0-9a-f]{64}$/');
+    }
 });

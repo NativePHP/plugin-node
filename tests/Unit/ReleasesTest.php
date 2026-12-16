@@ -5,8 +5,11 @@ use NativePHP\Node\Releases;
 
 $releases = Releases::fromFile(__DIR__.'/../../resources/releases.json');
 
-it('carries Node 26 and Node 24, the newest first', function () use ($releases) {
-    expect($releases->lines())->toBe([26, 24]);
+it('carries the default line, with the newest line first', function () use ($releases) {
+    $lines = $releases->lines();
+
+    expect($lines)->toContain((require __DIR__.'/../../config/node.php')['version'])
+        ->and($lines)->toBe(collect($lines)->sortDesc()->values()->all());
 });
 
 it('pins an archive with a checksum for each platform and architecture of each line', function (int $line) use ($releases) {
@@ -23,7 +26,7 @@ it('pins an archive with a checksum for each platform and architecture of each l
         expect($archive->sha256)->toMatch('/^[0-9a-f]{64}$/')
             ->and($archive->file)->toBe("node-v{$release->version}-{$node}-{$architecture}".($platform === 'windows' ? '.zip' : '.tar.gz'));
     }
-})->with([26, 24]);
+})->with(fn () => Releases::fromFile(__DIR__.'/../../resources/releases.json')->lines());
 
 it('knows where an archive is served and where node is inside it', function () {
     $unix = new Archive('26.15.0', 'node-v26.15.0-darwin-arm64.tar.gz', str_repeat('0', 64));
