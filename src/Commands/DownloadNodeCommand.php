@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\File;
 use NativePHP\Node\Exceptions\NodeDownloadException;
 use NativePHP\Node\Exceptions\UnsupportedNodeVersionException;
 use NativePHP\Node\NodeRuntime;
+use SuperNative\Desktop\Facades\System;
 use SuperNative\Desktop\Internal\Bundled\BundleResolver;
 
 class DownloadNodeCommand extends Command
@@ -24,7 +25,7 @@ class DownloadNodeCommand extends Command
             default => 'linux',
         };
 
-        $architecture = $this->option('arch') ?: $this->architecture();
+        $architecture = $this->option('arch') ?: System::arch();
 
         if (! in_array($architecture, ['arm64', 'x64'], true)) {
             $this->components->error("The architecture must be \"arm64\" or \"x64\", got \"{$architecture}\".");
@@ -51,17 +52,5 @@ class DownloadNodeCommand extends Command
         $this->components->info("Node {$release->version} for {$platform} on {$architecture} is ready in ".str_replace(base_path().'/', '', $folder).'.');
 
         return self::SUCCESS;
-    }
-
-    /** This machine's architecture, named as the build names it. */
-    protected function architecture(): string
-    {
-        $machine = strtolower(php_uname('m'));
-
-        return match ($machine) {
-            'arm64', 'aarch64' => 'arm64',
-            'x86_64', 'amd64' => 'x64',
-            default => $machine,
-        };
     }
 }

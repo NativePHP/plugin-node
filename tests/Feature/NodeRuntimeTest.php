@@ -97,13 +97,9 @@ it('throws for a line the plugin does not carry, naming the line, the plugin\'s 
     config(['native.node.version' => $chosen]);
 
     expect(fn () => app(NodeRuntime::class)->files('macos', 'arm64', $this->folder))
-        ->toThrow(UnsupportedNodeVersionException::class, "Node {$named} is not available in nativephp/plugin-node ");
-
-    try {
-        app(NodeRuntime::class)->files('macos', 'arm64', $this->folder);
-    } catch (UnsupportedNodeVersionException $e) {
-        expect($e->getMessage())->toEndWith(", which carries Node 26. Set 'version' in config/native/node.php to one of those lines.");
-    }
+        ->toThrow(fn (UnsupportedNodeVersionException $e) => expect($e->getMessage())
+            ->toContain("Node {$named} is not available in nativephp/plugin-node ")
+            ->toEndWith(", which carries Node 26. Set 'version' in config/native/node.php to one of those lines."));
 
     Http::assertNothingSent();
 })->with([

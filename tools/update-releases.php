@@ -7,7 +7,7 @@
 
 use NativePHP\Node\Tools\ReleaseUpdater;
 
-require __DIR__.'/../vendor/autoload.php';
+require __DIR__.'/ReleaseUpdater.php';
 
 $path = __DIR__.'/../resources/releases.json';
 

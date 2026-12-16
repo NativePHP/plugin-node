@@ -25,12 +25,13 @@ jobs:
           php-version: '8.4'
           tools: composer
 
-      - name: Install dependencies
-        run: composer install --no-interaction --prefer-dist
-
       - name: Pin the newest releases
         id: update
         run: php tools/update-releases.php
+
+      - name: Install dependencies
+        if: steps.update.outputs.bump != 'none'
+        run: composer install --no-interaction --prefer-dist
 
       - name: Test the new pins
         if: steps.update.outputs.bump != 'none'
