@@ -1,0 +1,4 @@
+{
+    "namespace": "NodeRuntime",
+    "assets_class": "NativePHP\\Node\\NodeRuntime"
+}
