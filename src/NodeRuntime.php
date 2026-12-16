@@ -137,9 +137,11 @@ class NodeRuntime implements BundlesFiles
                 throw new NodeDownloadException("{$archive->program()} could not be unpacked from {$archive->file}: ".trim($process->getErrorOutput()));
             }
 
-            File::ensureDirectoryExists($folder.'/'.$archive->folder());
-            File::move($unpacked, $folder.'/'.$archive->folder().'/'.$archive->programName());
-            File::chmod($folder.'/'.$archive->folder().'/'.$archive->programName(), 0755);
+            $target = $folder.'/'.$archive->folder().'/'.$archive->programName();
+
+            File::ensureDirectoryExists(dirname($target));
+            File::move($unpacked, $target);
+            File::chmod($target, 0755);
         } finally {
             File::deleteDirectory($scratch);
         }

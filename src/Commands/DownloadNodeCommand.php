@@ -56,10 +56,12 @@ class DownloadNodeCommand extends Command
     /** This machine's architecture, named as the build names it. */
     protected function architecture(): string
     {
-        return match (strtolower(php_uname('m'))) {
+        $machine = strtolower(php_uname('m'));
+
+        return match ($machine) {
             'arm64', 'aarch64' => 'arm64',
             'x86_64', 'amd64' => 'x64',
-            default => strtolower(php_uname('m')),
+            default => $machine,
         };
     }
 }

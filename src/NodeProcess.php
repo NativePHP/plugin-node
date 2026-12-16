@@ -32,9 +32,7 @@ final class NodeProcess
         ?bool $handlesOwnShutdown,
         string|array|null $middleware,
     ): ChildProcess {
-        $cmd = is_array($cmd)
-            ? array_values(array_map(strval(...), $cmd))
-            : (preg_match_all('/"[^"]*"|\'[^\']*\'|[^\s]+/', $cmd, $matches) ? $matches[0] : []);
+        $cmd = self::arguments($cmd);
 
         Script::ensureCommand($cmd, $alias);
 
@@ -67,5 +65,20 @@ final class NodeProcess
             $handlesOwnShutdown ?? false,
             $middleware ?? [],
         );
+    }
+
+    /**
+     * The command as a list, a string split on the spaces outside quotes.
+     *
+     * @param  string|array<int, string>  $cmd
+     * @return list<string>
+     */
+    private static function arguments(string|array $cmd): array
+    {
+        if (is_array($cmd)) {
+            return array_values(array_map(strval(...), $cmd));
+        }
+
+        return preg_match_all('/"[^"]*"|\'[^\']*\'|[^\s]+/', $cmd, $matches) ? $matches[0] : [];
     }
 }

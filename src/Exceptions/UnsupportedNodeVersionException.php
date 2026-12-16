@@ -2,6 +2,7 @@
 
 namespace NativePHP\Node\Exceptions;
 
+use Illuminate\Support\Arr;
 use RuntimeException;
 
 /**
@@ -17,7 +18,7 @@ class UnsupportedNodeVersionException extends RuntimeException
     public static function forLine(mixed $chosen, string $pluginVersion, array $lines): self
     {
         $chosen = is_scalar($chosen) ? (string) $chosen : get_debug_type($chosen);
-        $carried = implode(', ', array_slice($lines, 0, -1)).(count($lines) > 1 ? ' and ' : '').end($lines);
+        $carried = Arr::join($lines, ', ', ' and ');
 
         return new self(
             "Node {$chosen} is not available in nativephp/plugin-node {$pluginVersion}, which carries Node {$carried}. "
