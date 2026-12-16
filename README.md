@@ -13,12 +13,11 @@ ChildProcess::node(
 
 ## Installation
 
-Require the package, register it, and build your app:
+Require the package and register it. Your app's next build includes it:
 
 ```shell
 composer require nativephp/plugin-node
 php artisan native:plugin:register nativephp/plugin-node
-php artisan native:run mac
 ```
 
 The first build downloads Node for the platform and architecture it builds for into `nativephp/plugins/nativephp/plugin-node/` in your project, and checks the download against its checksum. Later builds use that copy. To download Node ahead of time, such as before you go offline, run:
@@ -130,7 +129,7 @@ import { execFile } from 'node:child_process';
 execFile('ffmpeg', ['-i', input, output]);
 ```
 
-A login shell puts the system's folders first, so a program of the same name elsewhere on the Mac may run instead. See [How bundled programs find each other](https://nativephp.com/docs/desktop/3/data/bundled-files#how-bundled-programs-find-each-other).
+A login shell puts the system's folders first, so a program of the same name elsewhere on the computer may run instead. See [How bundled programs find each other](https://nativephp.com/docs/desktop/3/data/bundled-files#how-bundled-programs-find-each-other).
 
 ## Testing
 
