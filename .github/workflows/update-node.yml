@@ -1,0 +1,82 @@
+name: Update Node
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-node
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Pin the newest releases
+        id: update
+        run: php tools/update-releases.php
+
+      - name: Test the new pins
+        if: steps.update.outputs.bump != 'none'
+        run: composer test
+
+      - name: Commit the new pins
+        if: steps.update.outputs.bump != 'none'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add resources/releases.json
+          git commit -m "Pin the newest Node releases"
+          git push
+
+      # A patch release for a newer release within a line, and a minor
+      # release for a new line. A draft that waits takes this run's
+      # notes too, under the greater of the two version numbers.
+      - name: Draft a release
+        if: steps.update.outputs.bump != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUMP: ${{ steps.update.outputs.bump }}
+          NOTES: ${{ steps.update.outputs.notes }}
+        run: |
+          latest=$(git tag --list 'v*' --sort=-v:refname | head -n1)
+
+          if [ -z "$latest" ]; then
+            echo "::notice::No release is tagged yet, so the new pins wait for the first one."
+            exit 0
+          fi
+
+          IFS=. read -r major minor patch <<< "${latest#v}"
+
+          if [ "$BUMP" = minor ]; then
+            next="v$major.$((minor + 1)).0"
+          else
+            next="v$major.$minor.$((patch + 1))"
+          fi
+
+          notes="$NOTES"
+          draft=$(gh release list --json tagName,isDraft --jq '[.[] | select(.isDraft)][0].tagName // empty')
+
+          if [ -n "$draft" ]; then
+            notes="$(gh release view "$draft" --json body --jq .body)"$'\n'"$NOTES"
+            next=$(printf '%s\n%s\n' "$draft" "$next" | sort -V | tail -n1)
+            gh release delete "$draft" --yes
+          fi
+
+          gh release create "$next" --draft --target "$(git rev-parse HEAD)" --title "$next" --notes "$notes"
