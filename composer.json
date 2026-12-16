@@ -44,9 +44,26 @@
         }
     },
     "scripts": {
-        "test": "pest",
-        "analyse": "phpstan analyse",
-        "format": "pint"
+        "qa": [
+            "@format",
+            "@analyse",
+            "@test"
+        ],
+        "format": "@format:php",
+        "format:php": "pint",
+        "analyse": "@analyse:php",
+        "analyse:php": "phpstan analyse",
+        "test": "@test:php",
+        "test:php": "pest"
+    },
+    "scripts-descriptions": {
+        "qa": "Format, analyse, then run the suite.",
+        "format": "Format the plugin: Pint.",
+        "format:php": "Run Pint over the plugin.",
+        "analyse": "Analyse the plugin: PHPStan.",
+        "analyse:php": "Run PHPStan over src/ and tools/.",
+        "test": "Run the suite: Pest.",
+        "test:php": "Run the Pest suite for the plugin."
     },
     "config": {
         "sort-packages": true,
