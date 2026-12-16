@@ -1,0 +1,106 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pest:
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # Three tests skip on Linux. Two download Node for macOS, as
+        # the command uses the platform it runs on, and one opens
+        # a zip, which only macOS's own tar knows how to read.
+        os: [ubuntu-latest, macos-latest]
+        php: ['8.4', '8.5']
+
+    name: Pest (PHP ${{ matrix.php }}, ${{ matrix.os }})
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+
+      # Desktop and its core are not on Packagist yet. Composer reads
+      # them from the URLs these variables hold, and COMPOSER_AUTH
+      # lets it into them, as the two repositories are private.
+      - name: Point Composer at desktop and core
+        env:
+          DESKTOP_REPOSITORY_URL: ${{ vars.DESKTOP_REPOSITORY_URL }}
+          CORE_REPOSITORY_URL: ${{ vars.CORE_REPOSITORY_URL }}
+        run: |
+          composer config repositories.desktop vcs "${DESKTOP_REPOSITORY_URL:?is not set}"
+          composer config repositories.core vcs "${CORE_REPOSITORY_URL:?is not set}"
+
+      - name: Install dependencies
+        env:
+          COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
+        run: composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Run Pest
+        run: composer test:php
+
+  phpstan:
+    runs-on: ubuntu-latest
+
+    name: PHPStan
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: Point Composer at desktop and core
+        env:
+          DESKTOP_REPOSITORY_URL: ${{ vars.DESKTOP_REPOSITORY_URL }}
+          CORE_REPOSITORY_URL: ${{ vars.CORE_REPOSITORY_URL }}
+        run: |
+          composer config repositories.desktop vcs "${DESKTOP_REPOSITORY_URL:?is not set}"
+          composer config repositories.core vcs "${CORE_REPOSITORY_URL:?is not set}"
+
+      - name: Install dependencies
+        env:
+          COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
+        run: composer update --prefer-dist --no-interaction --no-progress
+
+      - name: Run PHPStan
+        run: composer analyse:php
+
+  pint:
+    runs-on: ubuntu-latest
+
+    name: Pint
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup PHP with Pint
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: pint
+
+      - name: Check code style
+        run: pint --test
