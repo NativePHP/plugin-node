@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -28,6 +28,19 @@ jobs:
       - name: Pin the newest releases
         id: update
         run: php tools/update-releases.php
+
+      - name: Find Composer's cache folder
+        id: composer-cache
+        if: steps.update.outputs.bump != 'none'
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Composer's downloads
+        if: steps.update.outputs.bump != 'none'
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: composer-${{ runner.os }}-php-8.4-${{ hashFiles('composer.json') }}
+          restore-keys: composer-${{ runner.os }}-php-8.4-
 
       # Desktop and its core are not on Packagist yet. Composer reads
       # them from the URLs these variables hold, and COMPOSER_AUTH
