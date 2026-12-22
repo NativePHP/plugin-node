@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use NativePHP\Node\Exceptions\NodeNotBundledException;
 use NativePHP\Node\Tests\Support\KeepsLines;
 use NativePHP\Node\Tests\Support\RecordingBridge;
 use SuperNative\Desktop\ChildProcess\ChildProcess as ChildProcessService;
@@ -73,6 +74,21 @@ it('refuses a script that is outside the app, missing or a folder, with a Startu
     'a link out of the app' => [fn () => tap(base_path('resources/node/dist/link.js'), fn (string $link) => symlink($this->programs.'/node', $link)), 'Script is outside the app: '],
     'missing' => [fn () => base_path('resources/node/dist/missing.js'), 'Script not found: '],
     'a folder' => [fn () => base_path('resources/node/dist'), 'Script is not a file: '],
+]);
+
+it('says how to add Node when the app has none, whether it bundles other programs or not', function (Closure $config) {
+    config(['filesystems.disks.bundled_bin' => $config()]);
+
+    expect(fn () => ChildProcess::node([$this->script], 'import'))
+        ->toThrow(fn (NodeNotBundledException $e) => expect($e->getMessage())
+            ->toContain('Run "php artisan node:download"')
+            ->toContain("'nativephp/plugins/nativephp/plugin-node/arm64/node' => 'bin/node'")
+            ->toContain('config/native/desktop.php'));
+
+    expect($this->bridge->posts)->toBe([]);
+})->with([
+    'other programs' => [fn () => ['driver' => 'local', 'root' => temporaryFolder()]],
+    'no programs' => [fn () => null],
 ]);
 
 it('throws for a call that has no script or no alias', function (array $cmd, string $alias, string $message) {
