@@ -29,8 +29,8 @@ class NodeRuntime
     public function release(): Release
     {
         $chosen = config('native.node.version', 26);
-        $line = is_int($chosen) || (is_string($chosen) && ctype_digit($chosen)) ? (int) $chosen : null;
-        $release = $line === null ? null : $this->releases->line($line);
+        $isLine = is_int($chosen) || (is_string($chosen) && ctype_digit($chosen));
+        $release = $isLine ? $this->releases->line((int) $chosen) : null;
 
         return $release ?? throw UnsupportedNodeVersionException::forLine($chosen, $this->pluginVersion(), $this->releases->lines());
     }
