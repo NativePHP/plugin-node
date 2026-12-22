@@ -33,7 +33,7 @@ function nodeArchive(string $folder, string $name): string
     $program = str_contains($name, '-win-') ? "{$root}/node.exe" : "{$root}/bin/node";
 
     File::ensureDirectoryExists(dirname("{$folder}/src/{$program}"));
-    File::put("{$folder}/src/{$program}", "#!/bin/sh\necho \"node \$@\"\n");
+    File::put("{$folder}/src/{$program}", "#!/bin/sh\n# {$name}\necho \"node \$@\"\n");
     File::put("{$folder}/src/{$root}/README.md", 'Node');
     File::ensureDirectoryExists("{$folder}/src/{$root}/bin");
     File::put("{$folder}/src/{$root}/bin/npm", 'npm');
