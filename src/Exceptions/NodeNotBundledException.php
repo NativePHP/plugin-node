@@ -2,6 +2,7 @@
 
 namespace NativePHP\Node\Exceptions;
 
+use NativePHP\Node\NodeRuntime;
 use RuntimeException;
 use Throwable;
 
@@ -16,7 +17,7 @@ class NodeNotBundledException extends RuntimeException
     {
         parent::__construct(
             'ChildProcess::node() found no Node in a build of your app. Run "php artisan node:download", then list the program '
-            .'under "bundle" in config/native/desktop.php, such as \'nativephp/plugins/nativephp/plugin-node/arm64/node\' => \'bin/node\' '
+            .'under "bundle" in config/native/desktop.php, such as \''.NodeRuntime::FOLDER.'/arm64/node\' => \'bin/node\' '
             .'under \'macos-arm64\', and build your app again. Outside your app, such as in a test, use ChildProcess::fake().',
             previous: $previous,
         );

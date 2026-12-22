@@ -37,32 +37,23 @@ it('downloads nothing when the program of the pinned release is there', function
     Http::assertSentCount(1);
 });
 
-it('replaces the program when the plugin pins a newer release', function () {
+it('replaces the program when the release changes', function (int $line, string $version) {
     $this->artisan('node:download', ['--arch' => 'arm64'])->assertExitCode(0);
 
-    $this->archive = nodeArchive($this->source, "node-v26.16.0-{$this->name}-arm64");
+    $this->archive = nodeArchive($this->source, "node-v{$version}-{$this->name}-arm64");
     $this->app->instance(Releases::class, releasesWith($this->archive));
+    config(['native.node.version' => $line]);
 
     $this->artisan('node:download', ['--arch' => 'arm64'])
-        ->expectsOutputToContain('Node 26.16.0 is ready in')
+        ->expectsOutputToContain("Node {$version} is ready in")
         ->assertExitCode(0);
 
-    expect(File::get($this->folder.'/node'))->toContain('node-v26.16.0');
-});
-
-it('replaces the program when the app chooses another line', function () {
-    $this->artisan('node:download', ['--arch' => 'arm64'])->assertExitCode(0);
-
-    $this->archive = nodeArchive($this->source, "node-v24.24.0-{$this->name}-arm64");
-    $this->app->instance(Releases::class, releasesWith($this->archive));
-    config(['native.node.version' => 24]);
-
-    $this->artisan('node:download', ['--arch' => 'arm64'])
-        ->expectsOutputToContain('Node 24.24.0 is ready in')
-        ->assertExitCode(0);
-
-    expect(File::get($this->folder.'/node'))->toContain('node-v24.24.0');
-});
+    expect(File::get($this->folder.'/node'))->toContain("node-v{$version}")
+        ->and(File::get($this->folder.'/release.txt'))->toBe("node-v{$version}-{$this->name}-arm64");
+})->with([
+    'the plugin pins a newer release' => [26, '26.16.0'],
+    'the app chooses another line' => [24, '24.24.0'],
+]);
 
 it('refuses an architecture Node is not built for', function () {
     $this->artisan('node:download', ['--arch' => 'ppc'])
