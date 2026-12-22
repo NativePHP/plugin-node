@@ -40,7 +40,7 @@ it('replaces the program when the plugin pins a newer release', function () {
     $this->artisan('node:download', ['--arch' => 'arm64'])->assertExitCode(0);
 
     $this->archive = nodeArchive($this->source, "node-v26.16.0-{$this->name}-arm64");
-    $this->app->instance(Releases::class, releasesWith($this->archive, version: '26.16.0'));
+    $this->app->instance(Releases::class, releasesWith($this->archive));
 
     $this->artisan('node:download', ['--arch' => 'arm64'])
         ->expectsOutputToContain('Node 26.16.0 is ready in')
@@ -53,7 +53,7 @@ it('replaces the program when the app chooses another line', function () {
     $this->artisan('node:download', ['--arch' => 'arm64'])->assertExitCode(0);
 
     $this->archive = nodeArchive($this->source, "node-v24.24.0-{$this->name}-arm64");
-    $this->app->instance(Releases::class, releasesWith($this->archive, 24, '24.24.0'));
+    $this->app->instance(Releases::class, releasesWith($this->archive));
     config(['native.node.version' => 24]);
 
     $this->artisan('node:download', ['--arch' => 'arm64'])
@@ -100,7 +100,7 @@ it('fails and keeps the program that is there when the download does not match i
     $this->artisan('node:download', ['--arch' => 'arm64'])->assertExitCode(0);
 
     $newer = nodeArchive($this->source, "node-v26.16.0-{$this->name}-arm64");
-    $this->app->instance(Releases::class, releasesWith($newer, version: '26.16.0'));
+    $this->app->instance(Releases::class, releasesWith($newer));
 
     $this->artisan('node:download', ['--arch' => 'arm64'])
         ->expectsOutputToContain('does not match its checksum')

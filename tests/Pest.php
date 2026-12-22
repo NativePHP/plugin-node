@@ -51,17 +51,22 @@ function nodeArchive(string $folder, string $name): string
 }
 
 /**
- * The plugin's releases, with the given archive as its only line.
+ * The plugin's releases, with the given archive as its only
+ * one. The line, version, platform and architecture come
+ * from its name, written the way Node names archives.
  */
-function releasesWith(string $archive, int $line = 26, string $version = '26.15.0', string $end = '2029-04-30'): Releases
+function releasesWith(string $archive, string $end = '2029-04-30'): Releases
 {
-    preg_match('/-(darwin|linux|win)-(arm64|x64)\./', basename($archive), $match);
+    preg_match('/^node-v([\d.]+)-(darwin|linux|win)-(arm64|x64)\./', basename($archive), $match);
 
-    $platform = ['darwin' => 'macos', 'linux' => 'linux', 'win' => 'windows'][$match[1]];
+    [, $version, $system, $architecture] = $match;
+
+    $line = (int) $version;
+    $platform = ['darwin' => 'macos', 'linux' => 'linux', 'win' => 'windows'][$system];
 
     return new Releases([
         $line => new Release($line, $version, $end, [
-            "{$platform}-{$match[2]}" => new Archive($version, basename($archive), hash_file('sha256', $archive)),
+            "{$platform}-{$architecture}" => new Archive($version, basename($archive), hash_file('sha256', $archive)),
         ]),
     ]);
 }
