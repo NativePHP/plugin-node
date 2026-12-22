@@ -22,6 +22,6 @@ The plugin requires `supernative/desktop`, which is not on Packagist yet, and ne
 
 Pest on Testbench, with desktop's providers.
 
-`NodeRuntimeTest` and `DownloadNodeCommandTest` build a small archive laid out as Node's are, fake nodejs.org with it, and unpack it with the system's `tar`. They cover a first download, an update, another line, a run that was cut short and a download that fails. `NodeMacroTest` starts `ChildProcess::node()` against a bridge that records each call, from the app, a PHP child, a task and a job, and through `ChildProcess::fake()`. `PackageTest` covers the config.
+`NodeRuntimeTest` and `DownloadNodeCommandTest` build a small archive laid out as Node's are, fake nodejs.org with it, and unpack it with the system's `tar`. They cover a first download, an update, another line, a run that was cut short, two runs at once and a download that fails. `NodeMacroTest` starts `ChildProcess::node()` against a bridge that records each call, from the app, a PHP child, a task and a job, and through `ChildProcess::fake()`. `PackageTest` covers the config.
 
 One test skips on Linux. It unpacks a zip, which only the `tar` of macOS reads. CI runs the suite on macOS too.

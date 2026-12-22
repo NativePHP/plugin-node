@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use NativePHP\Node\NodeRuntime;
 use NativePHP\Node\Releases;
 
 beforeEach(function () {
@@ -108,4 +109,58 @@ it('fails and keeps the program that is there when the download does not match i
 
     expect(File::get($this->folder.'/node'))->toContain('node-v26.15.0')
         ->and(File::get($this->folder.'/release.txt'))->toBe("node-v26.15.0-{$this->name}-arm64");
+});
+
+it('fails with an error when tar runs past its time limit, and cleans up', function () {
+    $tools = temporaryFolder();
+    File::put($tools.'/tar', "#!/bin/sh\nexec sleep 30\n");
+    File::chmod($tools.'/tar', 0755);
+
+    $this->app->instance(NodeRuntime::class, new class(app(Releases::class)) extends NodeRuntime
+    {
+        protected float $unpackTimeout = 0.2;
+    });
+
+    $path = getenv('PATH');
+    putenv("PATH={$tools}:{$path}");
+
+    try {
+        $this->artisan('node:download', ['--arch' => 'arm64'])
+            ->expectsOutputToContain("node-v26.15.0-{$this->name}-arm64.tar.gz: tar did not finish within 0.2 seconds.")
+            ->assertExitCode(1);
+    } finally {
+        putenv("PATH={$path}");
+    }
+
+    expect($this->folder.'/.download')->not->toBeDirectory()
+        ->and($this->folder.'/node')->not->toBeFile();
+});
+
+it('fails with an error when the folder cannot be written to, and keeps the program that is there', function () {
+    File::ensureDirectoryExists($this->folder);
+    File::put($this->folder.'/node', 'older');
+    File::chmod($this->folder, 0555);
+
+    try {
+        $this->artisan('node:download', ['--arch' => 'arm64'])
+            ->expectsOutputToContain('Node could not be put in nativephp/plugins/nativephp/plugin-node/arm64: ')
+            ->assertExitCode(1);
+    } finally {
+        File::chmod($this->folder, 0755);
+    }
+
+    expect(File::get($this->folder.'/node'))->toBe('older');
+
+    Http::assertNothingSent();
+});
+
+it('fails with an error when the program cannot be put in place, and cleans up', function () {
+    File::ensureDirectoryExists($this->folder.'/node');
+
+    $this->artisan('node:download', ['--arch' => 'arm64'])
+        ->expectsOutputToContain('Node could not be put in nativephp/plugins/nativephp/plugin-node/arm64: ')
+        ->assertExitCode(1);
+
+    expect($this->folder.'/.download')->not->toBeDirectory()
+        ->and($this->folder.'/release.txt')->not->toBeFile();
 });

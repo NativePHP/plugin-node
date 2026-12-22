@@ -9,6 +9,7 @@ use NativePHP\Node\Exceptions\NodeDownloadException;
 use NativePHP\Node\Exceptions\UnsupportedNodeVersionException;
 use NativePHP\Node\NodeRuntime;
 use NativePHP\Node\Releases;
+use Symfony\Component\Process\Process;
 
 beforeEach(function () {
     $this->source = temporaryFolder();
@@ -35,7 +36,7 @@ it('downloads the archive, checks it and keeps node alone, with a record of its 
     $this->runtime->download($this->archive, $this->folder);
 
     expect($this->runtime->has($this->archive, $this->folder))->toBeTrue()
-        ->and(($this->files)())->toBe(['node', 'release.txt'])
+        ->and(($this->files)())->toBe(['.lock', 'node', 'release.txt'])
         ->and(File::get($this->folder.'/node'))->toContain('echo "node')
         ->and(fileperms($this->folder.'/node') & 0777)->toBe(0755)
         ->and(File::get($this->folder.'/release.txt'))->toBe('node-v26.15.0-darwin-arm64');
@@ -74,8 +75,34 @@ it('starts over after a run that was cut short', function () {
 
     $this->runtime->download($this->archive, $this->folder);
 
-    expect(($this->files)())->toBe(['node', 'release.txt'])
+    expect(($this->files)())->toBe(['.lock', 'node', 'release.txt'])
         ->and(File::get($this->folder.'/node'))->toContain('echo "node');
+});
+
+it('waits for another run, leaves its work alone and downloads nothing when that run placed the program', function () {
+    Http::fake();
+    File::ensureDirectoryExists($this->folder.'/.download');
+
+    $other = new Process([PHP_BINARY, '-r', <<<'PHP'
+        chdir($argv[1]);
+        $lock = fopen('.lock', 'c');
+        flock($lock, LOCK_EX);
+        file_put_contents('.download/node', 'from the other run');
+        echo 'locked';
+        usleep(300_000);
+        rename('.download/node', 'node');
+        file_put_contents('release.txt', 'node-v26.15.0-darwin-arm64');
+        PHP, $this->folder]);
+    $other->start();
+    $other->waitUntil(fn (string $type, string $output) => str_contains($output, 'locked'));
+
+    $this->runtime->download($this->archive, $this->folder);
+
+    expect($other->wait())->toBe(0)
+        ->and(File::get($this->folder.'/node'))->toBe('from the other run')
+        ->and(($this->files)())->toBe(['.lock', 'node', 'release.txt']);
+
+    Http::assertNothingSent();
 });
 
 it('leaves nothing behind when a download fails', function (Closure $answer, string $message) {
@@ -84,7 +111,7 @@ it('leaves nothing behind when a download fails', function (Closure $answer, str
     expect(fn () => $this->runtime->download($this->archive, $this->folder))
         ->toThrow(NodeDownloadException::class, $message);
 
-    expect(($this->files)())->toBe([]);
+    expect(($this->files)())->toBe(['.lock']);
 })->with([
     'another file' => [fn () => Http::response('not the archive'), 'The download of node-v26.15.0-darwin-arm64.tar.gz does not match its checksum, so it was deleted.'],
     'no such file' => [fn () => Http::response('', 404), 'Node could not be downloaded from https://nodejs.org/dist/v26.15.0/node-v26.15.0-darwin-arm64.tar.gz: HTTP 404.'],
@@ -102,7 +129,7 @@ it('keeps the program that is there when the new archive cannot be unpacked', fu
     expect(fn () => $this->runtime->download($archive, $this->folder))
         ->toThrow(NodeDownloadException::class, 'node-v26.15.0-darwin-arm64/bin/node could not be unpacked from node-v26.15.0-darwin-arm64.tar.gz');
 
-    expect(($this->files)())->toBe(['node', 'release.txt'])
+    expect(($this->files)())->toBe(['.lock', 'node', 'release.txt'])
         ->and(File::get($this->folder.'/node'))->toBe('older')
         ->and(File::get($this->folder.'/release.txt'))->toBe('node-v26.14.0-darwin-arm64');
 });
@@ -134,5 +161,5 @@ it('unpacks node.exe from a Windows archive', function () {
     $this->runtime->download($archive, $this->folder);
 
     expect($this->runtime->has($archive, $this->folder))->toBeTrue()
-        ->and(($this->files)())->toBe(['node.exe', 'release.txt']);
+        ->and(($this->files)())->toBe(['.lock', 'node.exe', 'release.txt']);
 })->skip(PHP_OS_FAMILY !== 'Darwin', 'Only the bsdtar of macOS and Windows unpacks a zip.');

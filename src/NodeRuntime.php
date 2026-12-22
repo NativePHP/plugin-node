@@ -3,10 +3,12 @@
 namespace NativePHP\Node;
 
 use Composer\InstalledVersions;
+use Illuminate\Filesystem\LockableFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use NativePHP\Node\Exceptions\NodeDownloadException;
 use NativePHP\Node\Exceptions\UnsupportedNodeVersionException;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 use Throwable;
 
@@ -22,6 +24,9 @@ class NodeRuntime
 
     /** The file beside the program that names the release it came from. */
     protected const RECORD = 'release.txt';
+
+    /** How many seconds tar may take to unpack the program. */
+    protected float $unpackTimeout = 300;
 
     public function __construct(protected Releases $releases) {}
 
@@ -46,23 +51,37 @@ class NodeRuntime
     }
 
     /**
-     * Download the archive and put its program in the folder. The work is
-     * done in a scratch folder, and what an interrupted run left there
-     * is deleted first, so no partial file can end up as a program.
+     * Download the archive and put its program in the folder. A lock lets
+     * one run at a time work there, and the system frees it when a run
+     * is cut short, so anything in the scratch folder is left over.
      */
     public function download(Archive $archive, string $folder): void
     {
         $scratch = $folder.'/.download';
 
-        File::deleteDirectory($scratch);
-        File::ensureDirectoryExists($scratch);
-
         try {
-            $this->fetch($archive, $scratch.'/'.$archive->file);
-            $this->unpack($archive, $scratch);
-            $this->place($archive, $scratch.'/'.$archive->program(), $folder);
-        } finally {
-            File::deleteDirectory($scratch);
+            File::ensureDirectoryExists($folder);
+            $lock = (new LockableFile($folder.'/.lock', 'c'))->getExclusiveLock(block: true);
+
+            try {
+                if ($this->has($archive, $folder)) {
+                    return;
+                }
+
+                File::deleteDirectory($scratch);
+                File::ensureDirectoryExists($scratch);
+
+                $this->fetch($archive, $scratch.'/'.$archive->file);
+                $this->unpack($archive, $scratch);
+                $this->place($archive, $scratch.'/'.$archive->program(), $folder);
+            } finally {
+                File::deleteDirectory($scratch);
+                $lock->close();
+            }
+        } catch (NodeDownloadException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            throw new NodeDownloadException("Node could not be put in {$folder}: {$e->getMessage()}", previous: $e);
         }
     }
 
@@ -87,7 +106,12 @@ class NodeRuntime
     protected function unpack(Archive $archive, string $scratch): void
     {
         $process = new Process(['tar', '-xf', $scratch.'/'.$archive->file, '-C', $scratch, $archive->program()]);
-        $process->setTimeout(300)->run();
+
+        try {
+            $process->setTimeout($this->unpackTimeout)->run();
+        } catch (ProcessTimedOutException $e) {
+            throw new NodeDownloadException("{$archive->program()} could not be unpacked from {$archive->file}: tar did not finish within {$this->unpackTimeout} seconds.", previous: $e);
+        }
 
         if (! $process->isSuccessful() || ! is_file($scratch.'/'.$archive->program())) {
             throw new NodeDownloadException("{$archive->program()} could not be unpacked from {$archive->file}: ".trim($process->getErrorOutput()));
