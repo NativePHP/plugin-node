@@ -16,9 +16,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Three tests skip on Linux. Two download Node for macOS, as
-        # the command uses the platform it runs on, and one opens
-        # a zip, which only macOS's own tar knows how to read.
+        # One test skips on Linux, as it unpacks a zip, which only the
+        # tar that comes with macOS can read. Every other test uses
+        # an archive for the platform it runs on, so none skips.
         os: [ubuntu-latest, macos-latest]
         php: ['8.4', '8.5']
 

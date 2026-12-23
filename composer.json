@@ -1,7 +1,7 @@
 {
     "name": "nativephp/plugin-node",
     "description": "The Node runtime plugin for SuperNative Desktop: ships Node with your app, and adds ChildProcess::node().",
-    "type": "nativephp-plugin",
+    "type": "library",
     "license": "MIT",
     "keywords": [
         "nativephp",

@@ -3,10 +3,11 @@
 namespace NativePHP\Node;
 
 use Illuminate\Support\Facades\Log;
+use NativePHP\Node\Exceptions\NodeNotBundledException;
 use SuperNative\Desktop\Bundled\Bundled;
+use SuperNative\Desktop\Bundled\Exceptions\FileNotBundledException;
 use SuperNative\Desktop\ChildProcess\ChildProcess;
 use SuperNative\Desktop\ChildProcess\Events\StartupError;
-use SuperNative\Desktop\Internal\Bridge\BridgeClient;
 use SuperNative\Desktop\Testing\ChildProcessFake;
 
 /**
@@ -47,17 +48,23 @@ final class NodeProcess
 
             event(new StartupError($alias, (string) $reason));
 
-            return new ChildProcess(app(BridgeClient::class), [
+            return app()->make(ChildProcess::class, ['process' => [
                 'alias' => $alias,
                 'cmd' => $cmd,
                 'cwd' => base_path(),
                 'env' => $env,
                 'persistent' => $persistent,
-            ]);
+            ]]);
+        }
+
+        try {
+            $node = Bundled::bin('node');
+        } catch (FileNotBundledException $e) {
+            throw new NodeNotBundledException($e);
         }
 
         return $process->start(
-            [Bundled::bin('node'), $script, ...array_slice($cmd, 1)],
+            [$node, $script, ...array_slice($cmd, 1)],
             $alias,
             base_path(),
             $env,

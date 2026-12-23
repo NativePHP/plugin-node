@@ -6,9 +6,9 @@ use Illuminate\Support\Arr;
 use RuntimeException;
 
 /**
- * Thrown by every build, native:run included, when the app chooses
- * a Node line this version of the plugin does not carry, so the
- * first run after a composer update shows it with a way out.
+ * Thrown by node:download when the app's config chooses a Node line
+ * that this version of the plugin does not carry, with a message
+ * that names the lines it does carry and where to choose one.
  */
 class UnsupportedNodeVersionException extends RuntimeException
 {
